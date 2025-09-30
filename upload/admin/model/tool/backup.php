@@ -1,109 +1,67 @@
 <?php
-namespace Opencart\Admin\Model\Tool;
-/**
- * Class Backup
- *
- * Can be loaded using $this->load->model('tool/backup');
- *
- * @package Opencart\Admin\Model\Tool
- */
-class Backup extends \Opencart\System\Engine\Model {
-	/**
-	 * Get Tables
-	 *
-	 * @return array<int, string>
-	 *
-	 * @example
-	 *
-	 * $this->load->model('tool/backup');
-	 *
-	 * $tables = $this->model_tool_backup->getTables();
-	 */
-	public function getTables(): array {
-		$table_data = [];
+class ModelToolBackup extends Model {
+	public function getTables() {
+		$table_data = array();
 
 		$query = $this->db->query("SHOW TABLES FROM `" . DB_DATABASE . "`");
 
 		foreach ($query->rows as $result) {
-			if (isset($result['Tables_in_' . DB_DATABASE]) && substr($result['Tables_in_' . DB_DATABASE], 0, strlen(DB_PREFIX)) == DB_PREFIX) {
-				$table_data[] = $result['Tables_in_' . DB_DATABASE];
+			$table = reset($result);
+			if ($table && utf8_substr($table, 0, strlen(DB_PREFIX)) == DB_PREFIX) {
+				$table_data[] = $table;
 			}
 		}
 
 		return $table_data;
 	}
 
-	/**
-	 * Get Records
-	 *
-	 * Get the record of the database table records in the database.
-	 *
-	 * @param string $table
-	 * @param int    $start
-	 * @param int    $limit
-	 *
-	 * @return array<int, array<string, mixed>>
-	 *
-	 * @example
-	 *
-	 * $this->load->model('tool/backup');
-	 *
-	 * $records = $this->model_tool_backup->getRecords($table, $start, $limit);
-	 */
-	public function getRecords(string $table, int $start = 0, int $limit = 100): array {
-		$primary_data = [];
+	public function backup($tables) {
+		$output = '';
 
-		$query = $this->db->query("SELECT COLUMN_NAME AS `name` FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '" . DB_DATABASE . "' AND TABLE_NAME = '" . $table . "' AND COLUMN_KEY = 'PRI'");
+		foreach ($tables as $table) {
+			if (DB_PREFIX) {
+				if (strpos($table, DB_PREFIX) === false) {
+					$status = false;
+				} else {
+					$status = true;
+				}
+			} else {
+				$status = true;
+			}
 
-		foreach ($query->rows as $result) {
-			$primary_data[] = '`' . $result['name'] . '`';
+			if ($status) {
+				$output .= 'TRUNCATE TABLE `' . $table . '`;' . "\n\n";
+
+				$query = $this->db->query("SELECT * FROM `" . $table . "`");
+
+				foreach ($query->rows as $result) {
+					$fields = '';
+
+					foreach (array_keys($result) as $value) {
+						$fields .= '`' . $value . '`, ';
+					}
+
+					$values = '';
+
+					foreach (array_values($result) as $value) {
+						$value = str_replace(array("\x00", "\x0a", "\x0d", "\x1a"), array('\0', '\n', '\r', '\Z'), $value);
+						$value = str_replace(array("\n", "\r", "\t"), array('\n', '\r', '\t'), $value);
+						$value = str_replace('\\', '\\\\',	$value);
+						$value = str_replace('\'', '\\\'',	$value);
+						$value = str_replace('\\\n', '\n',	$value);
+						$value = str_replace('\\\r', '\r',	$value);
+						$value = str_replace('\\\t', '\t',	$value);
+
+						$values .= '\'' . $value . '\', ';
+					}
+
+					$output .= 'INSERT INTO `' . $table . '` (' . preg_replace('/, $/', '', $fields) . ') VALUES (' . preg_replace('/, $/', '', $values) . ');' . "\n";
+				}
+
+				$output .= "\n\n";
+			}
 		}
 
-		$sql = "SELECT * FROM `" . $table . "`";
-
-		if ($primary_data) {
-			$sql .= " ORDER BY " . implode(', ', $primary_data);
-		}
-
-		if ($start < 0) {
-			$start = 0;
-		}
-
-		if ($limit < 1) {
-			$limit = 10;
-		}
-
-		$query = $this->db->query($sql . " LIMIT " . (int)$start . "," . (int)$limit);
-
-		if ($query->num_rows) {
-			return $query->rows;
-		} else {
-			return [];
-		}
-	}
-
-	/**
-	 * Get Total Records
-	 *
-	 * Get the total number of total database table records in the database.
-	 *
-	 * @param string $table
-	 *
-	 * @return int
-	 *
-	 * @example
-	 *
-	 * $this->load->model('tool/backup');
-	 *
-	 * $record_total = $this->model_tool_backup->getTotalRecords($table);
-	 */
-	public function getTotalRecords(string $table): int {
-		$query = $this->db->query("SELECT COUNT(*) AS `total` FROM `" . $table . "`");
-
-		if ($query->num_rows) {
-			return (int)$query->row['total'];
-		} else {
-			return 0;
-		}
+		return $output;
 	}
 }

@@ -1,61 +1,62 @@
 <?php
 // Site
 $_['site_url']           = HTTP_SERVER;
+$_['site_ssl']           = HTTPS_SERVER;
+
+// Url
+$_['url_autostart']      = false;
 
 // Database
 $_['db_autostart']       = true;
-$_['db_option']          = [
-	'engine'   => DB_DRIVER, // mysqli, pdo or pgsql
-	'hostname' => DB_HOSTNAME,
-	'username' => DB_USERNAME,
-	'password' => DB_PASSWORD,
-	'database' => DB_DATABASE,
-	'port'     => DB_PORT,
-	'ssl_key'  => DB_SSL_KEY,
-	'ssl_cert' => DB_SSL_CERT,
-	'ssl_ca'   => DB_SSL_CA
-];
+$_['db_engine']          = DB_DRIVER; // mpdo, mysqli or pgsql
+$_['db_hostname']        = DB_HOSTNAME;
+$_['db_username']        = DB_USERNAME;
+$_['db_password']        = DB_PASSWORD;
+$_['db_database']        = DB_DATABASE;
+$_['db_port']            = DB_PORT;
 
 // Session
 $_['session_autostart']  = false;
-$_['session_engine']     = 'db'; // db or file
+$_['session_engine']     = 'db';
+$_['session_name']       = 'OCSESSID';
+
+// Template
+$_['template_engine']    = 'twig';
+$_['template_directory'] = '';
+$_['template_cache']     = true;
+
+// Autoload Libraries
+$_['library_autoload']   = array();
 
 // Actions
-$_['action_pre_action']  = [
-	'startup/setting',
-	'startup/seo_url',
+$_['action_pre_action']  = array(
 	'startup/session',
-	'startup/language',
-	'startup/customer',
-	'startup/currency',
-	'startup/tax',
-	'startup/application',
-	'startup/extension',
 	'startup/startup',
-	'startup/marketing',
 	'startup/error',
 	'startup/event',
-	'startup/api',
 	'startup/maintenance',
-	'startup/authorize'
-];
+	'startup/seo_url'
+);
 
 // Action Events
-$_['action_event']      = [
-	'controller/*/before' => [
-		0 => 'event/language.before',
-		//2 => 'event/debug.before'
-	],
-	'controller/*/after' => [
-		0 => 'event/language.after',
-		//2 => 'event/debug.after'
-	],
-	'view/*/before' => [
-		500 => 'event/theme',
-		998 => 'event/language.template'
-	],
-	'language/*/after' => [
-		0 => 'startup/language.after',
-		1 => 'event/translation'
-	]
-];
+$_['action_event'] = array(
+	'controller/*/before' => array(
+		'event/language/before'
+	),
+	'controller/*/after' => array(
+		'event/language/after'
+	),	
+	'view/*/before' => array(
+		500  => 'event/theme',
+		998  => 'event/language',
+	),
+	'language/*/after' => array(
+		'event/translation'
+	),
+	//'view/*/before' => array(
+	//	1000  => 'event/debug/before'
+	//),
+	//'controller/*/after'  => array(
+	//	'event/debug/after'
+//	)
+);

@@ -1,26 +1,26 @@
 <?php
 // Site
 $_['site_url']             = '';
+$_['site_ssl']             = false;
+
+// Url
+$_['url_autostart']        = true;
 
 // Language
-$_['language_code']        = 'en-gb';
+$_['language_directory']   = 'en-gb';
+$_['language_autoload']    = array('en-gb');
 
 // Date
 $_['date_timezone']        = 'UTC';
 
 // Database
+$_['db_engine']            = 'mysqli'; // mpdo, mysqli or pgsql
+$_['db_hostname']          = 'localhost';
+$_['db_username']          = 'root';
+$_['db_password']          = '';
+$_['db_database']          = '';
+$_['db_port']              = 3306;
 $_['db_autostart']         = false;
-$_['db_option']            = [
-	'engine'   => 'mysqli', // mysqli, pdo or pgsql
-	'hostname' => 'localhost',
-	'username' => 'root',
-	'password' => '',
-	'database' => '',
-	'port'     => '3306',
-	'ssl_key'  => '',
-	'ssl_cert' => '',
-	'ssl_ca'   => ''
-];
 
 // Mail
 $_['mail_engine']          = 'mail'; // mail or smtp
@@ -36,77 +36,40 @@ $_['mail_verp']            = false;
 $_['mail_parameter']       = '';
 
 // Cache
-$_['cache_engine']         = 'file'; // apc, file, mem, memcached or redis
+$_['cache_engine']         = 'file'; // apc, file, mem or memcached
 $_['cache_expire']         = 3600;
 
 // Session
-$_['session_autostart']    = false;
-$_['session_engine']       = 'file'; // db or file
+$_['session_engine']       = 'db';
+$_['session_autostart']    = true;
 $_['session_name']         = 'OCSESSID';
-$_['session_domain']       = '';
-$_['session_path']         = !empty($_SERVER['PHP_SELF']) ? rtrim(dirname($_SERVER['PHP_SELF']), '/') . '/' : '/';
-$_['session_expire']       = 86400;
-$_['session_probability']  = 1;
-$_['session_divisor']      = 5;
-$_['session_samesite']     = 'Strict'; // None, Lax, Strict
 
 // Template
 $_['template_engine']      = 'twig';
-$_['template_extension']   = '.twig';
-
-// Upload
-$_['upload_max_size']      = 20; // MB
-$_['upload_type_allowed']  = [
-	'txt',
-	'zip',
-	'png',
-	'webp',
-	'jpe',
-	'jpeg',
-	'jpg',
-	'gif',
-	'bmp',
-	'svg',
-	'svgz',
-	'zip',
-	'rar',
-	'mp3',
-	'mp4',
-	'mov',
-	'pdf'
-];
-$_['upload_mime_allowed']  = [
-	'text/plain',
-	'image/png',
-	'image/webp',
-	'image/jpeg',
-	'image/gif',
-	'image/bmp',
-	'image/svg+xml',
-	'application/zip',
-	'application/x-zip',
-	'application/x-zip-compressed',
-	'application/rar',
-	'application/x-rar',
-	'application/x-rar-compressed',
-	'audio/mpeg',
-	'video/mp4',
-	'application/pdf'
-];
+$_['template_directory']   = '';
+$_['template_cache']       = false;
 
 // Error
-$_['error_display']        = true; // You need to change this to false on a live site.
+$_['error_display']        = true;
 $_['error_log']            = true;
-$_['error_debug']          = false;
 $_['error_filename']       = 'error.log';
-$_['error_page']           = 'error.html';
 
-// Response
-$_['response_header']      = ['Content-Type: text/html; charset=utf-8'];
+// Reponse
+$_['response_header']      = array('Content-Type: text/html; charset=utf-8');
 $_['response_compression'] = 0;
+
+// Autoload Configs
+$_['config_autoload']      = array();
+
+// Autoload Libraries
+$_['library_autoload']     = array();
+
+// Autoload Libraries
+$_['model_autoload']       = array();
 
 // Actions
 $_['action_default']       = 'common/home';
+$_['action_router']        = 'startup/router';
 $_['action_error']         = 'error/not_found';
-$_['action_pre_action']    = [];
-$_['action_event']         = [];
+$_['action_pre_action']    = array();
+$_['action_event']         = array();

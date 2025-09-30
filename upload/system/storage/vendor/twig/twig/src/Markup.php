@@ -16,10 +16,10 @@ namespace Twig;
  *
  * @author Fabien Potencier <fabien@symfony.com>
  */
-class Markup implements \Countable, \JsonSerializable, \Stringable
+class Markup implements \Countable, \JsonSerializable
 {
     private $content;
-    private ?string $charset;
+    private $charset;
 
     public function __construct($content, $charset)
     {
@@ -32,26 +32,15 @@ class Markup implements \Countable, \JsonSerializable, \Stringable
         return $this->content;
     }
 
-    public function getCharset(): string
-    {
-        return $this->charset;
-    }
-
-    /**
-     * @return int
-     */
-    #[\ReturnTypeWillChange]
     public function count()
     {
         return mb_strlen($this->content, $this->charset);
     }
 
-    /**
-     * @return mixed
-     */
-    #[\ReturnTypeWillChange]
     public function jsonSerialize()
     {
         return $this->content;
     }
 }
+
+class_alias('Twig\Markup', 'Twig_Markup');

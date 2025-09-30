@@ -1,18 +1,13 @@
 <?php
-namespace Opencart\Install\Controller\Install;
-/**
- * Class Step2
- *
- * @package Opencart\Install\Controller\Install
- */
-class Step2 extends \Opencart\System\Engine\Controller {
-	/**
-	 * Index
-	 *
-	 * @return void
-	 */
-	public function index(): void {
+class ControllerInstallStep2 extends Controller {
+	private $error = array();
+
+	public function index() {
 		$this->load->language('install/step_2');
+
+		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
+			$this->response->redirect($this->url->link('install/step_3'));
+		}
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
@@ -22,15 +17,20 @@ class Step2 extends \Opencart\System\Engine\Controller {
 		$data['text_install_php'] = $this->language->get('text_install_php');
 		$data['text_install_extension'] = $this->language->get('text_install_extension');
 		$data['text_install_file'] = $this->language->get('text_install_file');
+		$data['text_install_directory'] = $this->language->get('text_install_directory');
 		$data['text_setting'] = $this->language->get('text_setting');
 		$data['text_current'] = $this->language->get('text_current');
 		$data['text_required'] = $this->language->get('text_required');
 		$data['text_extension'] = $this->language->get('text_extension');
+		$data['text_file'] = $this->language->get('text_file');
+		$data['text_directory'] = $this->language->get('text_directory');
 		$data['text_status'] = $this->language->get('text_status');
 		$data['text_on'] = $this->language->get('text_on');
 		$data['text_off'] = $this->language->get('text_off');
+		$data['text_missing'] = $this->language->get('text_missing');
+		$data['text_writable'] = $this->language->get('text_writable');
+		$data['text_unwritable'] = $this->language->get('text_unwritable');
 		$data['text_version'] = $this->language->get('text_version');
-		$data['text_open_basedir'] = $this->language->get('text_open_basedir');
 		$data['text_global'] = $this->language->get('text_global');
 		$data['text_magic'] = $this->language->get('text_magic');
 		$data['text_file_upload'] = $this->language->get('text_file_upload');
@@ -39,53 +39,98 @@ class Step2 extends \Opencart\System\Engine\Controller {
 		$data['text_gd'] = $this->language->get('text_gd');
 		$data['text_curl'] = $this->language->get('text_curl');
 		$data['text_openssl'] = $this->language->get('text_openssl');
+		$data['text_zlib'] = $this->language->get('text_zlib');
 		$data['text_zip'] = $this->language->get('text_zip');
 		$data['text_mbstring'] = $this->language->get('text_mbstring');
-		$data['text_file'] = $this->language->get('text_file');
-		$data['text_directory'] = $this->language->get('text_directory');
-		$data['text_status'] = $this->language->get('text_status');
-		$data['text_missing'] = $this->language->get('text_missing');
-		$data['text_writable'] = $this->language->get('text_writable');
-		$data['text_unwritable'] = $this->language->get('text_unwritable');
 
 		$data['button_continue'] = $this->language->get('button_continue');
 		$data['button_back'] = $this->language->get('button_back');
 
-		$data['php_version'] = PHP_VERSION;
-		$data['version'] = version_compare(PHP_VERSION, '8.0', '>=');
-
-		$open_basedir = str_replace('\\', '/', ini_get('open_basedir')) . '/';
-
-		$directory = rtrim(DIR_OPENCART, '/');
-
-		$required = substr($directory, 0, strrpos($directory, '/')) . '/';
-
-		if ($open_basedir) {
-			$data['open_basedir'] = false;
-
-			$directories = explode(',', $open_basedir, 1);
-
-			foreach ($directories as $directory) {
-				if (str_starts_with($directory, $required)) {
-					$data['open_basedir'] = true;
-				}
-			}
+		if (isset($this->error['warning'])) {
+			$data['error_warning'] = $this->error['warning'];
 		} else {
-			$data['open_basedir'] = true;
+			$data['error_warning'] = '';
 		}
 
-		$data['open_basedir_current'] = $open_basedir;
-		$data['open_basedir_required'] = $required;
+		$data['action'] = $this->url->link('install/step_2');
 
+		// catalog config
+		if (!is_file(DIR_OPENCART . 'config.php')) {
+			$data['error_catalog_config'] = $this->language->get('error_missing');
+		} elseif (!is_writable(DIR_OPENCART . 'config.php')) {
+			$data['error_catalog_config'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_catalog_config'] = '';
+		}
+
+		// admin configs
+		if (!is_file(DIR_OPENCART . 'admin/config.php')) {
+			$data['error_admin_config'] = $this->language->get('error_missing');
+		} elseif (!is_writable(DIR_OPENCART . 'admin/config.php')) {
+			$data['error_admin_config'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_admin_config'] = '';
+		}
+ 
+		if (!is_writable(DIR_OPENCART . 'image/')) {
+			$data['error_image'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_image'] = '';
+		}
+
+		if (!is_writable(DIR_OPENCART . 'image/cache/')) {
+			$data['error_image_cache'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_image_cache'] = '';
+		}
+
+		if (!is_writable(DIR_OPENCART . 'image/catalog/')) {
+			$data['error_image_catalog'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_image_catalog'] = '';
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/cache/')) {
+			$data['error_cache'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_cache'] = '';
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/logs/')) {
+			$data['error_logs'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_logs'] = '';
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/download/')) {
+			$data['error_download'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_download'] = '';
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/upload/')) {
+			$data['error_upload'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_upload'] = '';
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/modification/')) {
+			$data['error_modification'] = $this->language->get('error_unwritable');
+		} else {
+			$data['error_modification'] = '';
+		}
+
+		$data['php_version'] = phpversion();
 		$data['register_globals'] = ini_get('register_globals');
 		$data['magic_quotes_gpc'] = ini_get('magic_quotes_gpc');
 		$data['file_uploads'] = ini_get('file_uploads');
 		$data['session_auto_start'] = ini_get('session_auto_start');
 
-		$db = [
+		$db = array(
 			'mysqli',
+			'pgsql',
 			'pdo'
-		];
+		);
 
 		if (!array_filter($db, 'extension_loaded')) {
 			$data['db'] = false;
@@ -96,131 +141,122 @@ class Step2 extends \Opencart\System\Engine\Controller {
 		$data['gd'] = extension_loaded('gd');
 		$data['curl'] = extension_loaded('curl');
 		$data['openssl'] = function_exists('openssl_encrypt');
-		$data['zip'] = version_compare(PHP_VERSION, '8.2', '<') || extension_loaded('zip');
+		$data['zlib'] = extension_loaded('zlib');
+		$data['zip'] = extension_loaded('zip');
 		$data['iconv'] = function_exists('iconv');
 		$data['mbstring'] = extension_loaded('mbstring');
 
 		$data['catalog_config'] = DIR_OPENCART . 'config.php';
 		$data['admin_config'] = DIR_OPENCART . 'admin/config.php';
+		$data['image'] = DIR_OPENCART . 'image';
+		$data['image_cache'] = DIR_OPENCART . 'image/cache';
+		$data['image_catalog'] = DIR_OPENCART . 'image/catalog';
+		$data['cache'] = DIR_SYSTEM . 'storage/cache';
+		$data['logs'] = DIR_SYSTEM . 'storage/logs';
+		$data['download'] = DIR_SYSTEM . 'storage/download';
+		$data['upload'] = DIR_SYSTEM . 'storage/upload';
+		$data['modification'] = DIR_SYSTEM . 'storage/modification';
 
-		// catalog config
-		if (!is_file(DIR_OPENCART . 'config.php')) {
-			$data['error_catalog_config'] = $this->language->get('text_missing');
-		} elseif (!is_writable(DIR_OPENCART . 'config.php')) {
-			$data['error_catalog_config'] = $this->language->get('text_unwritable');
-		} else {
-			$data['error_catalog_config'] = '';
-		}
-
-		// admin configs
-		if (!is_file(DIR_OPENCART . 'admin/config.php')) {
-			$data['error_admin_config'] = $this->language->get('text_missing');
-		} elseif (!is_writable(DIR_OPENCART . 'admin/config.php')) {
-			$data['error_admin_config'] = $this->language->get('text_unwritable');
-		} else {
-			$data['error_admin_config'] = '';
-		}
-
-		$data['catalog_config'] = DIR_OPENCART . 'config.php';
-		$data['admin_config'] = DIR_OPENCART . 'admin/config.php';
-
-		$data['back'] = $this->url->link('install/step_1', 'language=' . $this->config->get('language_code'));
-
-		$data['language'] = $this->config->get('language_code');
+		$data['back'] = $this->url->link('install/step_1');
 
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
+		$data['column_left'] = $this->load->controller('common/column_left');
 
 		$this->response->setOutput($this->load->view('install/step_2', $data));
 	}
 
-	/**
-	 * Save
-	 *
-	 * @return void
-	 */
-	public function save(): void {
-		$this->load->language('install/step_2');
-
-		$json = [];
-
-		if (version_compare(PHP_VERSION, '8.0', '<')) {
-			$json['error'] = $this->language->get('error_version');
-		}
-
-		$open_basedir = str_replace('\\', '/', ini_get('open_basedir'));
-
-		$directory = rtrim(DIR_OPENCART, '/');
-
-		$required = substr($directory, 0, strrpos($directory, '/')) . '/';
-
-		if ($open_basedir) {
-			$data['open_basedir'] = false;
-
-			$directories = explode(',', $open_basedir);
-
-			foreach ($directories as $directory) {
-				if (str_starts_with($directory, $required)) {
-					$data['open_basedir'] = true;
-				}
-			}
-
-			$json['error'] = sprintf($this->language->get('error_open_basedir'), $required);
+	private function validate() {
+		if (phpversion() < '7.3') {
+			$this->error['warning'] = $this->language->get('error_version');
 		}
 
 		if (!ini_get('file_uploads')) {
-			$json['error'] = $this->language->get('error_file_upload');
+			$this->error['warning'] = $this->language->get('error_file_upload');
 		}
 
 		if (ini_get('session.auto_start')) {
-			$json['error'] = $this->language->get('error_session');
+			$this->error['warning'] = $this->language->get('error_session');
 		}
 
-		$db = [
-			'mysqli',
-			'pdo',
+		$db = array(
+			'mysqli', 
+			'pdo', 
 			'pgsql'
-		];
+		);
 
 		if (!array_filter($db, 'extension_loaded')) {
-			$json['error'] = $this->language->get('error_db');
+			$this->error['warning'] = $this->language->get('error_db');
 		}
 
 		if (!extension_loaded('gd')) {
-			$json['error'] = $this->language->get('error_gd');
+			$this->error['warning'] = $this->language->get('error_gd');
 		}
 
 		if (!extension_loaded('curl')) {
-			$json['error'] = $this->language->get('error_curl');
+			$this->error['warning'] = $this->language->get('error_curl');
 		}
 
 		if (!function_exists('openssl_encrypt')) {
-			$json['error'] = $this->language->get('error_openssl');
+			$this->error['warning'] = $this->language->get('error_openssl');
 		}
 
-		if (version_compare(PHP_VERSION, '8.2', '>=') && !extension_loaded('zip')) {
-			$json['error'] = $this->language->get('error_zip');
+		if (!extension_loaded('zlib')) {
+			$this->error['warning'] = $this->language->get('error_zlib');
+		}
+
+		if (!extension_loaded('zip')) {
+			$this->error['warning'] = $this->language->get('error_zip');
 		}
 
 		if (!function_exists('iconv') && !extension_loaded('mbstring')) {
-			$json['error'] = $this->language->get('error_mbstring');
+			$this->error['warning'] = $this->language->get('error_mbstring');
 		}
 
-		if (!is_file(DIR_OPENCART . 'config.php')) {
-			$json['error'] = $this->language->get('error_catalog_exist');
+		if (!file_exists(DIR_OPENCART . 'config.php')) {
+			$this->error['warning'] = $this->language->get('error_catalog_exist');
 		} elseif (!is_writable(DIR_OPENCART . 'config.php')) {
-			$json['error'] = $this->language->get('error_catalog_writable');
-		} elseif (!is_file(DIR_OPENCART . 'admin/config.php')) {
-			$json['error'] = $this->language->get('error_admin_exist');
+			$this->error['warning'] = $this->language->get('error_catalog_writable');
+		}
+
+		if (!file_exists(DIR_OPENCART . 'admin/config.php')) {
+			$this->error['warning'] = $this->language->get('error_admin_exist');
 		} elseif (!is_writable(DIR_OPENCART . 'admin/config.php')) {
-			$json['error'] = $this->language->get('error_admin_writable');
+			$this->error['warning'] = $this->language->get('error_admin_writable');
 		}
 
-		if (!$json) {
-			$json['redirect'] = $this->url->link('install/step_3', 'language=' . $this->config->get('language_code'), true);
+		if (!is_writable(DIR_OPENCART . 'image')) {
+			$this->error['warning'] = $this->language->get('error_image');
 		}
 
-		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		if (!is_writable(DIR_OPENCART . 'image/cache')) {
+			$this->error['warning'] = $this->language->get('error_image_cache');
+		}
+
+		if (!is_writable(DIR_OPENCART . 'image/catalog')) {
+			$this->error['warning'] = $this->language->get('error_image_catalog');
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/cache')) {
+			$this->error['warning'] = $this->language->get('error_cache');
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/logs')) {
+			$this->error['warning'] = $this->language->get('error_log');
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/download')) {
+			$this->error['warning'] = $this->language->get('error_download');
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/upload')) {
+			$this->error['warning'] = $this->language->get('error_upload');
+		}
+
+		if (!is_writable(DIR_SYSTEM . 'storage/modification')) {
+			$this->error['warning'] = $this->language->get('error_modification');
+		}
+
+		return !$this->error;
 	}
 }

@@ -1,35 +1,15 @@
 <?php
-namespace Opencart\Admin\Controller\Event;
-/**
- * Class Theme
- *
- * @package Opencart\Admin\Controller\Event
- */
-class Theme extends \Opencart\System\Engine\Controller {
-	/**
-	 * Index
-	 *
-	 * Adds task to generate new theme list
-	 *
-	 * model/design/theme/addTheme/after
-	 * model/design/theme/editTheme/after
-	 * model/design/theme/deleteTheme/after
-	 *
-	 * @param string            $route
-	 * @param array<int, mixed> $args
-	 * @param mixed             $output
-	 *
-	 * @return void
-	 */
-	public function index(string &$route, array &$args, &$output): void {
-		$task_data = [
-			'code'   => 'theme',
-			'action' => 'task/admin/theme',
-			'args'   => []
-		];
+class ControllerEventTheme extends Controller {
+	public function index(&$route, &$args) {
+		// This is only here for compatibility with old templates
+		if (substr($route, -3) == 'tpl') {
+			$view = substr($route, 0, -3);
+		}
 
-		$this->load->model('setting/task');
-
-		$this->model_setting_task->addTask($task_data);
+		if (is_file(DIR_TEMPLATE . $route . '.twig')) {
+			$this->config->set('template_engine', 'twig');
+		} elseif (is_file(DIR_TEMPLATE . $route . '.tpl')) {
+			$this->config->set('template_engine', 'template');
+		}
 	}
 }
